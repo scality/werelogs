@@ -28,8 +28,8 @@ logs, or that can be filtered or sorted on an arbitrary basis. This means that w
 can provide a no-computation logging environment (except obviously the light
 cost of serializing/deserializing JSON into and from objects).
 
-In order to manage an arbitrary JSON format, we rely on the
-[bunyan](http://github.com/trentm/node-bunyan) library.
+Each log entry is serialized as a single line of JSON and written to the
+configured output streams (stdout by default).
 
 ## Relevance of the logs
 
