@@ -17,31 +17,55 @@ describe('Config', () => {
         done();
     });
 
-    it('log level should be updateable', done => {
-        config.update({ level: 'debug' });
-        assert.strictEqual(config.level, 'debug', "Expected config's log level to be updated.");
-        done();
+    [
+        { option: 'level', value: 'debug' },
+        { option: 'dump', value: 'warn' },
+        { option: 'maxBufferedBytes', value: 1000 },
+    ].forEach(({ option, value }) => {
+        it(`${option} should be updateable`, () => {
+            assert.notStrictEqual(config[option], value, `Expected original config.${option} to differ from ${value}.`);
+            config.update({ [option]: value });
+            assert.strictEqual(config[option], value, `Expected config.${option} to be updated.`);
+        });
+
+        it(`${option} should be reset`, () => {
+            const defaultValue = config[option];
+            config.update({ [option]: value });
+            config.reset();
+            assert.strictEqual(config[option], defaultValue, `Expected config.${option} to be reset.`);
+        });
     });
 
-    it('dump threshold should be updateable', done => {
-        const origDump = config.dump;
-        assert.notStrictEqual(origDump, 'warn', 'Expected original config.dump to differ from value to update.');
-        config.update({ dump: 'warn' });
-        assert.strictEqual(config.dump, 'warn', "Expected config's dump threshold to be updated.");
-        done();
-    });
-
-    it('should not be modified by an empty config object', done => {
-        const origLevel = config.level;
-        const origDump = config.dump;
+    it('should not be modified by an empty config object', () => {
+        const origConfig = { ...config };
         const origLogger = config.logger;
-        const origStreams = config.streams;
         config.update({});
-        assert.deepStrictEqual(origLevel, config.level, 'Expected logging level not to have changed.');
-        assert.deepStrictEqual(origDump, config.dump, 'Expected dump threshold not to have changed.');
-        assert.strictEqual(origLogger, config.logger, 'Expected logger not to have changed.');
-        assert.deepStrictEqual(origStreams, config.streams, 'Expected streams not to have changed.');
-        done();
+        assert.deepStrictEqual({ ...config }, origConfig);
+        // a rebuilt logger would be deeply equal to the original one
+        assert.strictEqual(config.logger, origLogger, 'Expected logger not to have been rebuilt.');
+    });
+
+    it('maxBufferedBytes should default to 64MiB', () => {
+        assert.strictEqual(config.maxBufferedBytes, 64 * 1024 * 1024);
+        assert.strictEqual(config.logger.maxBufferedBytes, 64 * 1024 * 1024);
+    });
+
+    it('maxBufferedBytes should be passed to the logger', () => {
+        config.update({ maxBufferedBytes: 1000 });
+        assert.strictEqual(config.logger.maxBufferedBytes, 1000);
+    });
+
+    it('maxBufferedBytes should be kept when the streams change', () => {
+        config.update({ maxBufferedBytes: 1000 });
+        config.update({ streams: [{ stream: new PassThrough() }] });
+        assert.strictEqual(config.logger.maxBufferedBytes, 1000);
+    });
+
+    [0, -1, 1.5, NaN, Infinity, '1000', null, 512 * 1024 * 1024 + 1].forEach(maxBufferedBytes => {
+        it(`maxBufferedBytes should reject ${typeof maxBufferedBytes} ${String(maxBufferedBytes)}`, () => {
+            assert.throws(() => config.update({ maxBufferedBytes }), { name: 'ValidationError' });
+            assert.strictEqual(config.maxBufferedBytes, 64 * 1024 * 1024);
+        });
     });
 
     ['level', 'dump'].forEach(option => {
@@ -91,18 +115,20 @@ describe('Config', () => {
 
     it('should change nothing when one option is invalid', () => {
         const origLogger = config.logger;
-        assert.throws(() => config.update({ level: 'debug', streams: [{ stream: new PassThrough() }], dump: 3 }), {
-            name: 'ValidationError',
-        });
+        assert.throws(
+            () => config.update({ level: 'debug', streams: [{ stream: new PassThrough() }], maxBufferedBytes: -1 }),
+            { name: 'ValidationError' },
+        );
         assert.strictEqual(config.level, 'info');
         assert.strictEqual(config.logger, origLogger);
     });
 
     it('should ignore options set to undefined', () => {
         const origLogger = config.logger;
-        config.update({ level: 'debug', dump: undefined, streams: undefined });
+        config.update({ level: 'debug', dump: undefined, streams: undefined, maxBufferedBytes: undefined });
         assert.strictEqual(config.level, 'debug');
         assert.strictEqual(config.dump, 'error');
+        assert.strictEqual(config.maxBufferedBytes, 64 * 1024 * 1024);
         assert.strictEqual(config.logger, origLogger, 'Expected logger not to have been rebuilt.');
     });
 

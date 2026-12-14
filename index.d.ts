@@ -2,6 +2,7 @@ interface WerelogsConfigOptions {
     level?: 'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal';
     dump?: 'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal';
     streams?: object[];
+    maxBufferedBytes?: number;
 }
 
 declare class WerelogsConfig {
@@ -11,6 +12,7 @@ declare class WerelogsConfig {
     logger: any;
     level: 'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal';
     dump: 'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal';
+    maxBufferedBytes: number;
 }
 
 interface LogDictionary {
@@ -71,5 +73,6 @@ declare module 'werelogs' {
     export const configSchema: import('joi').ObjectSchema<{
         level: 'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal';
         dump: 'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal';
+        maxBufferedBytes: number;
     }>;
 }

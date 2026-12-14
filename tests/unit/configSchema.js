@@ -1,6 +1,7 @@
 const assert = require('assert');
 
 const werelogs = require('../../index');
+const { DEFAULT_MAX_BUFFERED_BYTES, MAX_BUFFERED_BYTES_LIMIT } = require('../../lib/SimpleLogger');
 
 const { configSchema } = werelogs;
 
@@ -9,6 +10,7 @@ describe('configSchema', () => {
         assert.deepStrictEqual(configSchema.validate(undefined).value, {
             level: 'info',
             dump: 'error',
+            maxBufferedBytes: DEFAULT_MAX_BUFFERED_BYTES,
         });
     });
 
@@ -16,12 +18,21 @@ describe('configSchema', () => {
         assert.deepStrictEqual(configSchema.validate({ level: 'debug' }).value, {
             level: 'debug',
             dump: 'error',
+            maxBufferedBytes: DEFAULT_MAX_BUFFERED_BYTES,
         });
+    });
+
+    it('should accept the highest maxBufferedBytes', () => {
+        const { error } = configSchema.validate({ maxBufferedBytes: MAX_BUFFERED_BYTES_LIMIT });
+        assert.ifError(error);
     });
 
     [
         { level: 'invalid' },
         { dump: 3 },
+        { maxBufferedBytes: 0 },
+        { maxBufferedBytes: 1.5 },
+        { maxBufferedBytes: MAX_BUFFERED_BYTES_LIMIT + 1 },
         { level: 'warn', dump: 'info' },
         { dump: 'debug' },
         { streams: [{ stream: process.stdout }] },

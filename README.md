@@ -159,6 +159,7 @@ The options are:
   not be below `level`.
 - `streams`: output streams, as an array of objects with a writable `stream`
   field (default stdout).
+- `maxBufferedBytes`: see [Slow output streams](#slow-output-streams).
 
 An invalid configuration, including an unknown option, makes `configure()`
 throw a joi `ValidationError` and leaves the configuration unchanged. Options
@@ -182,6 +183,16 @@ werelogs.configure(logConfig.value);
 joi refuses to mix schemas from different joi versions: to include
 `configSchema` in a larger joi schema, the service must use the same joi
 version as werelogs.
+
+## Slow output streams
+
+When an output stream cannot keep up with the logs (for example stdout piped
+to a slow reader), its pending writes are buffered in memory. Once a stream
+buffers `maxBufferedBytes` bytes (64MiB by default), werelogs drops the log
+lines to that stream until it has flushed all of its buffer, then logs a
+single `warn` entry whose `droppedLines` field tells how many lines were
+dropped. Set `maxBufferedBytes` in the configuration to change the limit, up
+to 512MiB.
 
 ## Known Issues
 
