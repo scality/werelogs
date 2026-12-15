@@ -2,6 +2,7 @@ const assert = require('assert');
 const { PassThrough, Writable } = require('stream');
 
 const SimpleLogger = require('../../lib/SimpleLogger');
+const { getDroppedLines } = require('../../index');
 
 function captureLog(fn) {
     const pass = new PassThrough();
@@ -112,7 +113,19 @@ function logLines(logger, level, count) {
 
 describe('SimpleLogger with a slow output stream', () => {
     const maxBufferedBytes = 2000;
+    let initialDroppedLines;
 
+    beforeEach(() => {
+        initialDroppedLines = getDroppedLines();
+    });
+
+    // the public count of dropped lines never gets reset: check its increase
+    function droppedLinesSinceTestStart() {
+        return getDroppedLines() - initialDroppedLines;
+    }
+
+    // checks the records of a stream that dropped lines once, and returns the
+    // warning reporting them
     function checkDroppedBatch(stream, linesLogged) {
         const writtenLines = stream.records.filter(r => r.message === 'some log line');
         const warnings = stream.records.filter(r => r.droppedLines !== undefined);
@@ -125,6 +138,7 @@ describe('SimpleLogger with a slow output stream', () => {
         assert.strictEqual(writtenLines.length + warning.droppedLines, linesLogged);
         // the warning comes after the lines written before dropping
         assert.strictEqual(stream.records.indexOf(warning), writtenLines.length);
+        return warning;
     }
 
     it('uses a 64MiB limit by default', () => {
@@ -139,6 +153,7 @@ describe('SimpleLogger with a slow output stream', () => {
         stream.flush();
         assert.strictEqual(stream.records.length, 50);
         assert(stream.records.every(r => r.droppedLines === undefined));
+        assert.strictEqual(droppedLinesSinceTestStart(), 0);
     });
 
     levels.forEach(level => {
@@ -148,8 +163,12 @@ describe('SimpleLogger with a slow output stream', () => {
             logLines(logger, level, 100);
             assert(stream.writableLength >= maxBufferedBytes);
             assert(stream.writableLength < maxBufferedBytes + 500);
+            // lines are counted as they are dropped, before the stream flushes
+            const droppedLinesBeforeFlush = droppedLinesSinceTestStart();
             stream.flush();
-            checkDroppedBatch(stream, 100);
+            const warning = checkDroppedBatch(stream, 100);
+            assert.strictEqual(droppedLinesBeforeFlush, warning.droppedLines);
+            assert.strictEqual(droppedLinesSinceTestStart(), warning.droppedLines);
         });
     });
 
@@ -163,7 +182,8 @@ describe('SimpleLogger with a slow output stream', () => {
         assert(stream.writableLength < maxBufferedBytes);
         logLines(logger, 'info', 10);
         stream.flush();
-        checkDroppedBatch(stream, 110);
+        const warning = checkDroppedBatch(stream, 110);
+        assert.strictEqual(droppedLinesSinceTestStart(), warning.droppedLines);
     });
 
     it('resumes logging after each drain', () => {
@@ -171,13 +191,15 @@ describe('SimpleLogger with a slow output stream', () => {
         const logger = new SimpleLogger('test', [{ level: 'trace', stream }], { maxBufferedBytes });
         logLines(logger, 'info', 100);
         stream.flush();
-        checkDroppedBatch(stream, 100);
+        const firstWarning = checkDroppedBatch(stream, 100);
         const firstBatchSize = stream.records.length;
         stream.records = [];
         logLines(logger, 'info', 100);
         stream.flush();
-        checkDroppedBatch(stream, 100);
+        const secondWarning = checkDroppedBatch(stream, 100);
         assert.strictEqual(stream.records.length, firstBatchSize);
+        // the count of dropped lines adds up over the drop periods
+        assert.strictEqual(droppedLinesSinceTestStart(), firstWarning.droppedLines + secondWarning.droppedLines);
     });
 
     it('drops no line while the stream buffers less than its highWaterMark', () => {
@@ -190,6 +212,7 @@ describe('SimpleLogger with a slow output stream', () => {
         stream.flush();
         assert.strictEqual(stream.records.length, 100);
         assert(stream.records.every(r => r.droppedLines === undefined));
+        assert.strictEqual(droppedLinesSinceTestStart(), 0);
     });
 
     it('drops lines only to the streams over the limit', () => {
@@ -207,8 +230,9 @@ describe('SimpleLogger with a slow output stream', () => {
         );
         logLines(logger, 'info', 100);
         slowStream.flush();
-        checkDroppedBatch(slowStream, 100);
+        const warning = checkDroppedBatch(slowStream, 100);
         assert.strictEqual(fastRecords.length, 100);
+        assert.strictEqual(droppedLinesSinceTestStart(), warning.droppedLines);
     });
 
     it('never drops lines to a stream that does not tell its buffered size', () => {
@@ -220,5 +244,6 @@ describe('SimpleLogger with a slow output stream', () => {
         const logger = new SimpleLogger('test', [{ level: 'trace', stream }], { maxBufferedBytes: 1 });
         logLines(logger, 'info', 100);
         assert.strictEqual(records.length, 100);
+        assert.strictEqual(droppedLinesSinceTestStart(), 0);
     });
 });

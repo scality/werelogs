@@ -194,6 +194,38 @@ single `warn` entry whose `droppedLines` field tells how many lines were
 dropped. Set `maxBufferedBytes` in the configuration to change the limit, up
 to 512MiB.
 
+For alerting, `require('werelogs').getDroppedLines()` returns the number of
+log lines dropped since the process started. The count goes up as soon as each
+line is dropped, even while the stream is still not flushed, so it can be
+exposed as a counter metric and alerted on when it increases.
+
+werelogs does not depend on any metrics library. With
+[prom-client](https://github.com/siimon/prom-client), a counter can read the
+value at each scrape:
+
+```js
+const promClient = require('prom-client');
+const werelogs = require('werelogs');
+
+function createDroppedLogLinesCounter(name, registers) {
+    return new promClient.Counter({
+        name,
+        help: 'Number of log lines dropped because the log output stream buffer was full',
+        registers,
+        collect() {
+            this.reset();
+            this.inc(werelogs.getDroppedLines());
+        },
+    });
+}
+
+createDroppedLogLinesCounter('myservice_dropped_log_lines_total');
+```
+
+A prom-client `Counter` has no `set()` method: `reset()` followed by `inc()`
+sets it to the current value. The count restarts from 0 with the process,
+which Prometheus `rate()` and `increase()` handle as a counter reset.
+
 ## Known Issues
 
 In order to find out the known issues, it is advised to take a look at the

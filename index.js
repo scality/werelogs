@@ -1,4 +1,5 @@
 const API = require('./lib/api');
+const { getDroppedLines } = require('./lib/SimpleLogger');
 const stderrUtils = require('./lib/stderrUtils');
 const configSchema = require('./lib/configSchema');
 
@@ -19,6 +20,15 @@ module.exports = {
      * section of its own configuration with, before passing it to configure().
      */
     configSchema,
+    /**
+     * Number of log lines dropped since the process started, because an
+     * output stream buffered too much data (see the maxBufferedBytes
+     * option). It only goes up, and is counted as soon as each line is
+     * dropped: alert when it increases.
+     *
+     * @returns {number} the number of dropped log lines
+     */
+    getDroppedLines,
     /**
      * Timestamp logs going to stderr
      *

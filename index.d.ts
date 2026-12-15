@@ -75,4 +75,5 @@ declare module 'werelogs' {
         dump: 'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal';
         maxBufferedBytes: number;
     }>;
+    export function getDroppedLines(): number;
 }
