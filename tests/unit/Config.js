@@ -30,14 +30,6 @@ describe('Config', () => {
         done();
     });
 
-    it('end logging level should be updateable', done => {
-        const origEnd = config.end;
-        assert.notStrictEqual(origEnd, 'trace', 'Expected original config.end to differ from value to update.');
-        config.update({ end: 'trace' });
-        assert.strictEqual(config.end, 'trace', "Expected config's end log level to be updated.");
-        done();
-    });
-
     it('should not be modified by an empty config object', done => {
         const origLevel = config.level;
         const origDump = config.dump;

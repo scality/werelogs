@@ -11,7 +11,7 @@ const RequestLogger = require('../../lib/RequestLogger');
  */
 function filterGenerator(logLevel, callLevel) {
     function createRequestLogger(dummyLogger, filterLevel) {
-        return new RequestLogger(dummyLogger, filterLevel, 'fatal', 'info');
+        return new RequestLogger(dummyLogger, filterLevel, 'fatal');
     }
 
     return genericFilterGenerator(logLevel, callLevel, createRequestLogger);
@@ -19,7 +19,7 @@ function filterGenerator(logLevel, callLevel) {
 
 function runLoggingDumpTest(commandHistory, expectedHistory, expectedCounts, done) {
     const dummyLogger = new DummyLogger();
-    const reqLogger = new RequestLogger(dummyLogger, 'trace', 'error', 'info');
+    const reqLogger = new RequestLogger(dummyLogger, 'trace', 'error');
 
     commandHistory.every((val, index) => {
         switch (val) {
@@ -60,7 +60,7 @@ describe('RequestLogger', () => {
         describe('Logging Levels Initialization', () => {
             it('Throws if LogLevel is higher than dumpThreshold', done => {
                 assert.throws(
-                    () => new RequestLogger(undefined, 'fatal', 'debug', 'info'),
+                    () => new RequestLogger(undefined, 'fatal', 'debug'),
                     Error,
                     'Dump level "debug" should not be valid with logging level "fatal".',
                 );
@@ -69,7 +69,7 @@ describe('RequestLogger', () => {
 
             it('Works with LogLevel lesser or equal to DumpLevel', done => {
                 assert.doesNotThrow(
-                    () => new RequestLogger(undefined, 'debug', 'fatal', 'info'),
+                    () => new RequestLogger(undefined, 'debug', 'fatal'),
                     Error,
                     'Dump level "fatal" should be valid with logging level "debug".',
                 );
@@ -80,7 +80,7 @@ describe('RequestLogger', () => {
         describe('UID Initialization', () => {
             it('defines an UID when none provided', done => {
                 const dummyLogger = new DummyLogger();
-                const reqLogger = new RequestLogger(dummyLogger, 'debug', 'fatal', 'info');
+                const reqLogger = new RequestLogger(dummyLogger, 'debug', 'fatal');
                 assert.strictEqual(Array.isArray(reqLogger.uids), true, 'Expected uid list to be an Array.');
                 assert.strictEqual(reqLogger.uids.length, 1, 'Expected uid list to contain one element.');
                 done();
@@ -89,7 +89,7 @@ describe('RequestLogger', () => {
             it('creates an UID array out of the provided UID string', done => {
                 const dummyLogger = new DummyLogger();
                 const uids = 'BasicUid';
-                const reqLogger = new RequestLogger(dummyLogger, 'debug', 'fatal', 'info', uids);
+                const reqLogger = new RequestLogger(dummyLogger, 'debug', 'fatal', uids);
                 assert.strictEqual(Array.isArray(reqLogger.uids), true, 'Expected uid list to be an Array.');
                 assert.strictEqual(reqLogger.uids.length, 1, 'Expected uid list to contain one element.');
                 assert.strictEqual(
@@ -102,7 +102,7 @@ describe('RequestLogger', () => {
 
             it('throws when UID string provided contains a colon', done => {
                 assert.throws(
-                    () => new RequestLogger(undefined, 'debug', 'fatal', 'info', 'pouet:tata'),
+                    () => new RequestLogger(undefined, 'debug', 'fatal', 'pouet:tata'),
                     Error,
                     'UID string "pouet:tata" should be rejected by the RequestLogger constructor.',
                 );
@@ -112,7 +112,7 @@ describe('RequestLogger', () => {
             it('expands the UID array when one is provided', done => {
                 const dummyLogger = new DummyLogger();
                 const uids = ['oneuid', 'twouid', 'threeuids'];
-                const reqLogger = new RequestLogger(dummyLogger, 'debug', 'fatal', 'info', uids);
+                const reqLogger = new RequestLogger(dummyLogger, 'debug', 'fatal', uids);
                 assert.strictEqual(Array.isArray(reqLogger.uids), true, 'Expected uid list to be an Array.');
                 assert.strictEqual(reqLogger.uids.length, 4, 'Expected uid list to contain four elements.');
                 assert.strictEqual(
@@ -125,8 +125,7 @@ describe('RequestLogger', () => {
 
             it('throws when UID string Array provided contains an UID that contains a colon', done => {
                 assert.throws(
-                    () =>
-                        new RequestLogger(undefined, 'debug', 'fatal', 'info', ['OneUID', 'SecondUID', 'Test:DashUID']),
+                    () => new RequestLogger(undefined, 'debug', 'fatal', ['OneUID', 'SecondUID', 'Test:DashUID']),
                     Error,
                     'UID string "Test:DashUID" should be rejected by the RequestLogger constructor.',
                 );
@@ -137,7 +136,7 @@ describe('RequestLogger', () => {
         describe('getUids() method', () => {
             it('retrieves a list of string UID', done => {
                 const dummyLogger = new DummyLogger();
-                const reqLogger = new RequestLogger(dummyLogger, 'info', 'error', 'info');
+                const reqLogger = new RequestLogger(dummyLogger, 'info', 'error');
                 const uidlist = reqLogger.getUids();
                 assert.strictEqual(Array.isArray(uidlist), true, 'Expected UID List to be an Array');
                 assert.strictEqual(typeof uidlist[0], 'string', 'Expected UID items to be strings');
@@ -147,7 +146,7 @@ describe('RequestLogger', () => {
             describe('Length of the UIDs array', () => {
                 it('default constructor yields a one-item UID list', done => {
                     const dummyLogger = new DummyLogger();
-                    const reqLogger = new RequestLogger(dummyLogger, 'info', 'error', 'info');
+                    const reqLogger = new RequestLogger(dummyLogger, 'info', 'error');
                     const uidlist = reqLogger.getUids();
                     assert.strictEqual(uidlist.length, 1, 'Expected only one item in UID Array');
                     done();
@@ -156,7 +155,7 @@ describe('RequestLogger', () => {
                 it('manually-set UID constructor yields a one-item UID list', done => {
                     const dummyLogger = new DummyLogger();
                     const myUid = 'ThisIsMyUid';
-                    const reqLogger = new RequestLogger(dummyLogger, 'info', 'error', 'info', myUid);
+                    const reqLogger = new RequestLogger(dummyLogger, 'info', 'error', myUid);
                     const uidlist = reqLogger.getUids();
                     assert.strictEqual(uidlist.length, 1, 'Expected only one item in UID Array');
                     assert.strictEqual(uidlist[0], myUid, 'Expected UID to match what was used to set it.');
@@ -166,7 +165,7 @@ describe('RequestLogger', () => {
                 it('manually-set parent UID List constructor yields a n+1 item UID list', done => {
                     const dummyLogger = new DummyLogger();
                     const myParentUidList = ['ThisIsMyOriginUid', 'ThisIsMySecondGenUid', 'ThisIsMyThirdGenUid'];
-                    const reqLogger = new RequestLogger(dummyLogger, 'info', 'error', 'info', myParentUidList);
+                    const reqLogger = new RequestLogger(dummyLogger, 'info', 'error', myParentUidList);
                     const uidlist = reqLogger.getUids();
                     assert.strictEqual(
                         uidlist.length,
@@ -184,7 +183,7 @@ describe('RequestLogger', () => {
 
             it('internal data cannot be set through returned UID List', done => {
                 const dummyLogger = new DummyLogger();
-                const reqLogger = new RequestLogger(dummyLogger, 'info', 'error', 'info');
+                const reqLogger = new RequestLogger(dummyLogger, 'info', 'error');
                 const uidlist = reqLogger.getUids();
                 uidlist.push('Test');
                 assert.notStrictEqual(
@@ -200,7 +199,7 @@ describe('RequestLogger', () => {
             it('Should return a properly serialized UID Array', done => {
                 const dummyLogger = new DummyLogger();
                 const uidList = ['FirstUID', 'SecondUID', 'ThirdUID', 'TestUID'];
-                const reqLogger = new RequestLogger(dummyLogger, 'info', 'error', 'info', uidList);
+                const reqLogger = new RequestLogger(dummyLogger, 'info', 'error', uidList);
                 const expectedString = `FirstUID:SecondUID:ThirdUID:TestUID:${reqLogger.getUids()[4]}`;
                 assert.strictEqual(
                     reqLogger.getSerializedUids(),
@@ -220,7 +219,7 @@ describe('RequestLogger', () => {
             { desc: 'more than 2 arguments', args: ['test', 2, 3, 4] },
         ];
         function createMisusableRequestLogger(dummyLogger) {
-            return new RequestLogger(dummyLogger, 'info', 'error', 'info');
+            return new RequestLogger(dummyLogger, 'info', 'error');
         }
 
         for (let i = 0; i < testValues.length; i += 1) {
@@ -276,7 +275,7 @@ describe('RequestLogger', () => {
     describe('Logging API regression testing', () => {
         it('Should not alter the input fields when not actually logging', done => {
             const dummyLogger = new DummyLogger();
-            const reqLogger = new RequestLogger(dummyLogger, 'info', 'fatal', 'info');
+            const reqLogger = new RequestLogger(dummyLogger, 'info', 'fatal');
             const refFields = { hits: 45, count: 32 };
             const usedFields = { ...refFields };
             reqLogger.debug('test', usedFields);
@@ -286,7 +285,7 @@ describe('RequestLogger', () => {
 
         it('Should not alter the input fields when actually logging', done => {
             const dummyLogger = new DummyLogger();
-            const reqLogger = new RequestLogger(dummyLogger, 'info', 'fatal', 'info');
+            const reqLogger = new RequestLogger(dummyLogger, 'info', 'fatal');
             const refFields = { hits: 45, count: 32 };
             const usedFields = { ...refFields };
             reqLogger.info('test', usedFields);
@@ -296,7 +295,7 @@ describe('RequestLogger', () => {
 
         it('Should not alter the input fields when dumping', done => {
             const dummyLogger = new DummyLogger();
-            const reqLogger = new RequestLogger(dummyLogger, 'info', 'fatal', 'info');
+            const reqLogger = new RequestLogger(dummyLogger, 'info', 'fatal');
             const refFields = { hits: 45, count: 32 };
             const usedFields = { ...refFields };
             reqLogger.error('test', usedFields);
@@ -314,7 +313,7 @@ describe('RequestLogger', () => {
                 attr2: 'string',
             };
             const dummyLogger = new DummyLogger();
-            const reqLogger = new RequestLogger(dummyLogger, 'info', 'fatal', 'info');
+            const reqLogger = new RequestLogger(dummyLogger, 'info', 'fatal');
             reqLogger.addDefaultFields(add1);
             reqLogger.addDefaultFields(add2);
             assert.deepStrictEqual(add1, { attr1: 0 });
@@ -327,7 +326,7 @@ describe('RequestLogger', () => {
                 clientIP: '127.0.0.1',
             };
             const dummyLogger = new DummyLogger();
-            const reqLogger = new RequestLogger(dummyLogger, 'info', 'fatal', 'info');
+            const reqLogger = new RequestLogger(dummyLogger, 'info', 'fatal');
             reqLogger.addDefaultFields(clientInfo);
             reqLogger.info('test message');
             assert.strictEqual(clientInfo.clientIP, dummyLogger.ops[0][1][0].clientIP);
@@ -344,7 +343,7 @@ describe('RequestLogger', () => {
                 creator: 'Joddy',
             };
             const dummyLogger = new DummyLogger();
-            const reqLogger = new RequestLogger(dummyLogger, 'info', 'fatal', 'info');
+            const reqLogger = new RequestLogger(dummyLogger, 'info', 'fatal');
             reqLogger.addDefaultFields(clientInfo);
             reqLogger.addDefaultFields(requestInfo);
             reqLogger.info('test message');
@@ -358,19 +357,20 @@ describe('RequestLogger', () => {
 
     describe('Automatic Elapsed Time computation', () => {
         describe('Deprecated API:', () => {
-            it('should include an "elapsed_ms" field in the last log entry', done => {
+            it('should include an "elapsed_ms" field in the last log entry and be info level', done => {
                 const dummyLogger = new DummyLogger();
-                const reqLogger = new RequestLogger(dummyLogger, 'info', 'fatal', 'info');
+                const reqLogger = new RequestLogger(dummyLogger, 'info', 'fatal');
                 reqLogger.end('Last message');
                 assert.strictEqual(dummyLogger.ops[0][1][1], 'Last message');
                 assert.notStrictEqual(dummyLogger.ops[0][1][0].elapsed_ms, undefined);
                 assert.strictEqual(typeof dummyLogger.ops[0][1][0].elapsed_ms, 'number');
+                assert.strictEqual(dummyLogger.ops[0][0], 'info');
                 done();
             });
 
             it('should include an "elapsed_ms" field in the last log entry and be error level', () => {
                 const dummyLogger = new DummyLogger();
-                const reqLogger = new RequestLogger(dummyLogger, 'info', 'fatal', 'info');
+                const reqLogger = new RequestLogger(dummyLogger, 'info', 'fatal');
                 reqLogger.errorEnd('Last message failed');
                 assert.strictEqual(dummyLogger.ops[0][1][1], 'Last message failed');
                 assert.notStrictEqual(dummyLogger.ops[0][1][0].elapsed_ms, undefined);

@@ -11,7 +11,6 @@ declare class WerelogsConfig {
     logger: any;
     level: 'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal';
     dump: 'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal';
-    end: 'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal';
 }
 
 interface LogDictionary {
@@ -33,13 +32,7 @@ declare module 'werelogs' {
     }
 
     export class RequestLogger {
-        constructor(
-            logger: any,
-            logLevel: string,
-            dumpThreshold: string,
-            endLevel: string,
-            uids?: string | Array<string>,
-        );
+        constructor(logger: any, logLevel: string, dumpThreshold: string, uids?: string | Array<string>);
         getUids(): Array<string>;
         getSerializedUids(): string;
         addDefaultFields(fields: LogDictionary): LogDictionary;
