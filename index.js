@@ -1,5 +1,6 @@
 const API = require('./lib/api');
 const stderrUtils = require('./lib/stderrUtils');
+const configSchema = require('./lib/configSchema');
 
 /*
  * For convenience purposes, we provide an already instanciated API; so that
@@ -12,6 +13,12 @@ module.exports = {
     Logger: werelogs.Logger,
     configure: werelogs.reconfigure.bind(werelogs),
     Werelogs: API,
+    /**
+     * Joi schema of the options that can be set from a JSON configuration
+     * (all but the output streams), for a service to validate the logging
+     * section of its own configuration with, before passing it to configure().
+     */
+    configSchema,
     /**
      * Timestamp logs going to stderr
      *

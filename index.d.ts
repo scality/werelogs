@@ -67,4 +67,9 @@ declare module 'werelogs' {
         reconfigure(config: WerelogsConfigOptions): void;
         Logger: Logger;
     }
+
+    export const configSchema: import('joi').ObjectSchema<{
+        level: 'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal';
+        dump: 'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal';
+    }>;
 }

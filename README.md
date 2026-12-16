@@ -148,6 +148,41 @@ function processRequest() {
 }
 ```
 
+## Configuration
+
+The options are:
+
+- `level`: least severe level of the entries that are output, one of `trace`,
+  `debug`, `info`, `warn`, `error` and `fatal` (default `info`).
+- `dump`: level from which an entry of a request logger outputs all the entries
+  that request logger buffered, whatever their level (default `error`). It must
+  not be below `level`.
+- `streams`: output streams, as an array of objects with a writable `stream`
+  field (default stdout).
+
+An invalid configuration, including an unknown option, makes `configure()`
+throw a joi `ValidationError` and leaves the configuration unchanged. Options
+left out of `configure()`, or set to `undefined`, keep their current value.
+
+`require('werelogs').configSchema` is the [joi](https://joi.dev) schema of the
+options that can come from a JSON configuration file (all but `streams`). It
+gives the default values to missing options and rejects unknown ones. A service
+can validate the logging section of its configuration with it:
+
+```js
+const werelogs = require('werelogs');
+
+const logConfig = werelogs.configSchema.validate(config.log);
+if (logConfig.error) {
+    throw logConfig.error;
+}
+werelogs.configure(logConfig.value);
+```
+
+joi refuses to mix schemas from different joi versions: to include
+`configSchema` in a larger joi schema, the service must use the same joi
+version as werelogs.
+
 ## Known Issues
 
 In order to find out the known issues, it is advised to take a look at the
